@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Return-aware ad intelligence: prototype</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%92%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+<div>
+<h1>Return tracker</h1>
+<p class="mute" style="margin:0">Return-aware ad and content intelligence for a D2C backpack brand</p>
+</div>
+</header>
+<div class="note">Illustrative data. Figures from the discovery call are marked “call”. Everything else is a made-up example of what the tool would show once order IDs are joined to ads.</div>
+
+<nav role="tablist" aria-label="Screens">
+<button role="tab" aria-selected="true" data-t="p1">Goal tracker</button>
+<button role="tab" aria-selected="false" data-t="p2">Ads after returns</button>
+<button role="tab" aria-selected="false" data-t="p4">Return reasons</button>
+<button role="tab" aria-selected="false" data-t="p3">Fix queue</button>
+</nav>
+
+<section class="panel" id="p1">
+<div class="kpis">
+<button class="kpi" id="kpiTotal" aria-expanded="true" aria-controls="drill"><span class="small mute">Total returns after delivery</span><b id="kpiVal">21%</b><div class="bar"><i id="kpiBar" style="width:56%"></i></div></button>
+<button class="kpi" id="kpiMargin" aria-expanded="false" aria-controls="mcard"><span class="small mute">Contribution margin</span><b>9%</b><div class="bar"><i style="width:50%"></i></div></button>
+<button class="kpi" id="kpiR" aria-expanded="false" aria-controls="rcard"><span class="small mute">Meta ROAS vs net ROAS</span><b id="kpiRoas">3.2x → 2.2x</b></button>
+</div>
+
+<div class="card drill" id="drill">
+<div class="hrow"><h2>Returns after delivery, by channel</h2><div class="chips" id="chips"></div></div>
+<p class="small mute">Illustrative volumes; channel rates follow the call (Website 21-22%, Amazon 13-14%, Myntra 31%). Return % = returned ÷ delivered, so orders that never arrive (RTO) are left out. WhatsApp-assisted orders are placed on the website store, so they are already inside Website and get their own tab for detail.</p>
+<div class="split" id="split"></div>
+<div id="chart"></div>
+<div id="detail"></div>
+</div>
+
+<div class='card' id='rcard' hidden>
+<h2>Meta ROAS vs net ROAS</h2>
+<p class='small mute'>Net ROAS = revenue kept after RTO, refunds and return costs, for every ₹1 of ad spend. From the call: the 3.2x dashboard number, the 7-day click and 1-day view window, the scale-above-3x and kill-below-1.8x rules, and 40% of orders with a known source. The RTO share, return handling costs, break-even line and ad spend split are assumptions.</p>
+<div class='kpis s' id='rk'></div>
+<p class='small mute'>Today’s rule: scale above 3x Meta ROAS, kill below 1.8x. Net view: pause below break-even (about 1.9x, an assumption), fix the claim first if returns are above 25%, otherwise scale. Per-ad spend and the extra ads listed are illustrative; the call says 60-80 ads are active.</p>
+<div class='small mute' style='margin-bottom:6px'>Click an ad to see where its sales go.</div>
+<div class='abox'><div class='inner' id='racc'></div></div>
+<div class='whatif'>
+<h2 style='font-size:16px'>Move budget without cutting spend</h2>
+<div class='sl'><label for='smv'>Budget moved: <b id='vmv'></b></label><input type='range' id='smv' min='0' max='8' step='0.5' value='0'></div>
+<div class='kpis s' id='rtiles' style='grid-column:1/-1'></div>
+</div>
+<div class='mgrid' style='margin-top:16px'>
+<div><h2 style='font-size:16px'>Attribution coverage</h2><p class='tipp small mute'>Only the 40% comes from the call; the other two bars are illustrative. Meta says it drove “way more” than Shopify can trace, and it counts a sale after a click in the last 7 days or a view in the last day. Net ROAS starts from Meta’s own sales number, so it still includes any over-claiming and the true figure is probably lower. With 60% of orders unattributed, per-ad figures are directional.</p><div id='rattr'></div></div>
+<div id='rtrend' style='border:1px solid var(--line);border-radius:8px;padding:12px'></div>
+</div>
+</div>
+
+<div class='card' id='mcard' hidden>
+<h2>Contribution margin</h2>
+<p class='small mute'>Per ₹100 of orders. Illustrative model: pickup cost, the 12% of returns sold as seconds at 40% off and the return rates follow the call; product cost, commission, ad share and an order value of ₹1,200 are assumptions. Pick a row to see its waterfall.</p>
+<div class='mgrid'>
+<div id='mlist'></div>
+<div class='wf' id='mwf'></div>
+</div>
+<div class='whatif'>
+<h2 style='font-size:16px'>What if returns fall?</h2>
+<div class='sl'><label for='srr'>Returns after delivery: <b id='vrr'></b></label><input type='range' id='srr' min='4' max='35' step='0.5'></div>
+<div class='sl'><label for='sc'>Reverse pickup cost per return: <b id='vc'></b></label><input type='range' id='sc' min='80' max='220' step='5'></div>
+<p id='wtxt'></p>
+</div>
+</div>
+
+</section>
+
+<section class="panel" id="p2" hidden>
+<div class="card">
+<h2>Same ads, ranked by what customers kept</h2>
+<p class="small mute">Today the team scales anything above 3x and kills anything below 1.8x on Meta’s number. Switch the ranking and the order changes.</p>
+<div style="margin:8px 0"><button class="act" id="rank">Rank by net ROAS</button></div>
+<div class="scroll">
+<table>
+<thead><tr><th>Ad</th><th>Meta ROAS</th><th>Return rate</th><th>Net ROAS</th><th>Likely cause</th><th>Decision</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<p class="small mute" style="margin-top:8px">Return rate on orders matched through the creator code or ad ID in the link. Orders without a source are shown as “unattributed” rather than guessed.</p>
+</div>
+</section>
+
+<section class="panel" id="p4" hidden>
+<div class="card">
+<div class="hrow"><h2>Return reasons by product and platform</h2><div class="chips" id="rsChips"></div></div>
+<p class="small mute">Sold and returned totals per platform match the Goal tracker for the same days (channel rates from the call: Website 21-22%, Amazon 13-14%, Myntra 31%). The split by product and the reasons are illustrative: today no one has these numbers, and Pooja’s gut feel is size and laptop fit for the Commuter, colour for Sage and Dusty Rose [06:04]. Reasons use the one shared list from the Fix queue. Overall adds Website, Amazon and Myntra; WhatsApp-assisted orders are already inside Website.</p>
+<div class="kpis s" id="rsK"></div>
+<div class="split" id="rsPlat"></div>
+<div class="mgrid" id="rsBars" style="margin-top:6px"></div>
+</div>
+<div class="card">
+<h2 id="rsTitle">Products</h2>
+<div class="leg" id="rsLeg"></div>
+<div class="abox pt"><div class="inner" id="rsProd"></div></div>
+</div>
+</section>
+
+<section class="panel" id="p3" hidden>
+<div class="grid2">
+<div class="card">
+<h2>Claim check</h2>
+<p class="small mute">Ad and listing claims against the product spec. Flags raised before the copy goes live.</p>
+<div class="item"><div class="row"><b>Carousel: “Fits up to 16-inch laptops”</b><span class="tag t-bad">Mismatch</span></div>
+<div class="cmp"><div class="a">Ad says 16-inch</div><div class="b">Spec says 15.6-inch (call)</div></div>
+<button class="act" data-done="Sent to agency">Send correction to agency</button></div>
+<div class="item"><div class="row"><b>Myntra Commuter listing</b><span class="tag t-bad">Stale</span></div>
+<div class="cmp"><div class="a">Old photos with zip-in sleeve, “30 litres”</div><div class="b">New bag is 28L, built-in compartment (call)</div></div>
+<button class="act" data-done="Ticket raised">Raise ticket with Myntra category team</button></div>
+<div class="item"><div class="row"><b>Dusty Rose reel by Ananya</b><span class="tag t-warn">Colour risk</span></div>
+<div class="cmp"><div class="a">Filtered, sunset in Goa</div><div class="b">Studio photo is accurate (call)</div></div>
+<button class="act" data-done="Note added to ad">Add “colours vary” overlay</button></div>
+</div>
+
+<div class="card">
+<h2>Return risk watchlist</h2>
+<p class="small mute">Delivered in the last 7 days, no return raised yet. Support gets a suggested message for each.</p>
+<div class="item"><div class="row"><b>#10482 · Commuter 28L Sage</b><span class="tag t-warn">Risk: high</span></div>
+<p class="small mute">Why: second colour in the same order during the sale; Sage has a high return rate (call).</p>
+<button class="act" data-done="Message sent">Send colour-match tip on WhatsApp</button></div>
+<div class="item"><div class="row"><b>#10497 · Commuter 28L Black</b><span class="tag t-warn">Risk: high</span></div>
+<p class="small mute">Why: ticket says “laptop doesn’t fit properly”; 16-inch laptop on file.</p>
+<button class="act" data-done="Message sent">Send laptop-compartment video</button></div>
+<div class="item"><div class="row"><b>#10511 · Commuter 28L Dusty Rose</b><span class="tag t-good">Risk: medium</span></div>
+<p class="small mute">Why: first-time customer, came from the Ananya reel.</p>
+<button class="act" data-done="Message sent">Send real-colour photos</button></div>
+</div>
+</div>
+
+<div class="card">
+<h2>One list of return reasons</h2>
+<p class="small mute">Today reasons sit in four places and don’t match. Each is mapped to one shared list and saved against the order ID, so the ad it came from can be scored. The return form also asks a follow-up after “Didn’t like the product” (more than half pick it, call): <i>What was different from what you expected?</i></p>
+<div class="scroll"><table style="min-width:600px">
+<thead><tr><th>Source</th><th>What it says today</th><th>Shared reason</th></tr></thead>
+<tbody>
+<tr><td>Shopify return form</td><td>“Didn’t like the product”</td><td>Asked the follow-up; mapped to Size, Laptop fit, Colour, Looked bigger in video, Changed mind</td></tr>
+<tr><td>Freshdesk ticket</td><td>“My laptop doesn’t fit properly”</td><td>Laptop fit</td></tr>
+<tr><td>Freshdesk ticket</td><td>“Colour looks different”</td><td>Colour</td></tr>
+<tr><td>Phone note in Google Sheet</td><td>Free text, no order ID</td><td>Matched by phone or email, then classified</td></tr>
+<tr><td>Myntra monthly report</td><td>“size/fit”, “not as described”</td><td>Size, or Listing mismatch</td></tr>
+<tr><td>Warehouse QC</td><td>Grade A, B or C</td><td>Condition (kept separate from reason)</td></tr>
+</tbody></table></div>
+</div>
+</section>
+</div>
+
+<script src="js/tabs.js"></script>
+<script src="js/ads-table.js"></script>
+<script src="js/returns.js"></script>
+<script src="js/margin.js"></script>
+<script src="js/roas.js"></script>
+<script src="js/reasons.js"></script>
+<script src="js/tooltips.js"></script>
+<script src="js/actions.js"></script>
+</body>
+</html>

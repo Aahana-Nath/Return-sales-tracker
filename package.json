@@ -1,0 +1,9 @@
+{
+  "name": "return-aware-prototype",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Clickable prototype: return-aware ad and content intelligence",
+  "scripts": {
+    "start": "npx --yes serve . -l 5500"
+  }
+}
